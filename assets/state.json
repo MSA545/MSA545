@@ -1,0 +1,78 @@
+{
+  "hf": {
+    "top_models": [
+      {
+        "downloads": 669,
+        "id": "MSA545/inkling-2-mini-uncen-fast-gguf",
+        "likes": 3,
+        "short": "inkling-2-mini-uncen-fast-gguf",
+        "tags": [
+          "GGUF",
+          "llama.cpp",
+          "24GB VRAM"
+        ],
+        "url": "https://huggingface.co/MSA545/inkling-2-mini-uncen-fast-gguf"
+      },
+      {
+        "downloads": 486,
+        "id": "MSA545/Reinav5-bonsai2-27b",
+        "likes": 0,
+        "short": "Reinav5-bonsai2-27b",
+        "tags": [
+          "GGUF",
+          "llama.cpp",
+          "image-text-to-text"
+        ],
+        "url": "https://huggingface.co/MSA545/Reinav5-bonsai2-27b"
+      }
+    ],
+    "total_downloads": 1155,
+    "total_models": 2
+  },
+  "repos": [
+    {
+      "badge": "v0.3.0",
+      "badge_emphasis": true,
+      "desc": "Auto-swap llama.cpp router & egui telemetry",
+      "label": "RUST-serve",
+      "lang": "Rust",
+      "pushed": "Dec 25",
+      "repo": "MSA545/RUST-serve",
+      "stars": 1,
+      "url": "https://github.com/MSA545/RUST-serve"
+    },
+    {
+      "badge": "v1.0.0",
+      "badge_emphasis": true,
+      "desc": "KV-cache temporal & tool telemetry for OMP",
+      "label": "omp-temporal-awareness",
+      "lang": "TS",
+      "pushed": "Dec 13",
+      "repo": "MSA545/omp-temporal-awareness-extension",
+      "stars": 0,
+      "url": "https://github.com/MSA545/omp-temporal-awareness-extension"
+    },
+    {
+      "badge": "RTX",
+      "badge_emphasis": false,
+      "desc": "DLSS upscale & frame-gen video player",
+      "label": "kadalplayer-enhanced",
+      "lang": "C++",
+      "pushed": "Dec 10",
+      "repo": "MSA545/kadalplayer-enhanced",
+      "stars": 0,
+      "url": "https://github.com/MSA545/kadalplayer-enhanced"
+    },
+    {
+      "badge": "v2.0.0",
+      "badge_emphasis": true,
+      "desc": "Embedded & IoT tooling utilities",
+      "label": "ChanCmp/EmbeVasive",
+      "lang": "JS",
+      "pushed": "Dec 21",
+      "repo": "ChanCmp/EmbeVasive",
+      "stars": 2,
+      "url": "https://github.com/ChanCmp/EmbeVasive"
+    }
+  ]
+}
