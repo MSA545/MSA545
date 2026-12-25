@@ -306,7 +306,6 @@ def truncate(text: str, max_chars: int) -> str:
 def render_svg(
     repos: list[dict[str, Any]],
     hf_data: dict[str, Any],
-    synced_label: str,
 ) -> str:
     width = 880
     pad_x = 18
@@ -358,7 +357,7 @@ def render_svg(
     lines.append(
         f'  <text x="98" y="28" class="mono" font-size="12" fill="{C_MUTED}">Windows · CUDA · Rust · C++ · TypeScript</text>'
     )
-    sync_summary = f"{len(repos)} active · {total_dl:,} HF dl · synced {synced_label}"
+    sync_summary = f"{len(repos)} active · {total_dl:,} HF dl"
     dot_x = width - pad_x - len(sync_summary) * 11.5 * 0.555 - 10
     lines.append(
         f'  <circle cx="{dot_x:.1f}" cy="24" r="3.2" fill="{C_BONE}"/>'
@@ -564,10 +563,7 @@ def main() -> int:
         print("No data changes detected; skipping SVG regeneration.")
         return 0
 
-    now_utc = dt.datetime.now(dt.timezone.utc)
-    synced_label = now_utc.strftime("%b ") + str(now_utc.day)
-
-    svg = render_svg(repos, hf_data, synced_label)
+    svg = render_svg(repos, hf_data)
     SVG_PATH.write_text(svg, encoding="utf-8")
     STATE_PATH.write_text(serialized, encoding="utf-8")
 
