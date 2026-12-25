@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate MSA545 GitHub profile SVG dashboard.
+"""Generate MSA545 interactive per-item SVG dashboard slices and sync README.md.
 
 Zero third-party dependencies (Python 3 stdlib only).
 """
@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import html
 import json
 import os
+import re
 import subprocess
 import urllib.error
 import urllib.parse
@@ -20,9 +22,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS_DIR = ROOT / "assets"
-SVG_PATH = ASSETS_DIR / "profile-dashboard.svg"
 STATE_PATH = ASSETS_DIR / "state.json"
-
+README_PATH = ROOT / "README.md"
 GITHUB_USER = "MSA545"
 HF_USER = "MSA545"
 HF_MAX_MODELS = 5
@@ -303,241 +304,279 @@ def truncate(text: str, max_chars: int) -> str:
     return text[: max_chars - 1].rstrip() + "…"
 
 
-def render_svg(
-    repos: list[dict[str, Any]],
-    hf_data: dict[str, Any],
-) -> str:
-    width = 880
-    pad_x = 18
-    gap = 14
-    col_w = (width - gap) // 2  # 433 each
-
-    top_h = 46
-    panels_y = top_h + 14
-
-    top_models: list[dict[str, Any]] = hf_data["top_models"]
-    total_models: int = hf_data["total_models"]
-    total_dl: int = hf_data["total_downloads"]
-    overflow_count = max(0, total_models - len(top_models))
-
-    # Compute dynamic panel height so both columns always align cleanly.
-    header_h = 42
-    repo_row_h = 62
-    left_needed = header_h + len(repos) * repo_row_h + 14
-
-    model_row_h = 84
-    overflow_h = 24 if overflow_count > 0 else 0
-    runtime_h = 46
-    right_needed = header_h + max(1, len(top_models)) * model_row_h + overflow_h + runtime_h + 6
-
-    panel_h = max(left_needed, right_needed)
-    total_h = panels_y + panel_h
-
-    lines: list[str] = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{total_h}" '
-        f'viewBox="0 0 {width} {total_h}" role="img" '
-        f'aria-label="MSA545 software releases and Hugging Face GGUF weights">',
+def svg_doc(width: int, height: int, aria_label: str, body: list[str]) -> str:
+    lines = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" role="img" aria-label="{esc(aria_label)}">',
         "  <style>",
         f"    .sans {{ font-family: {FONT_SANS}; }}",
         f"    .mono {{ font-family: {FONT_MONO}; }}",
         "  </style>",
+        *body,
+        "</svg>",
     ]
-
-    # --- Top compact identity & sync spec bar ---
-    lines.append(
-        f'  <rect x="0.5" y="0.5" width="{width - 1}" height="{top_h - 1}" rx="8" '
-        f'fill="{C_CARD_BG}" stroke="{C_BORDER}" stroke-width="1"/>'
-    )
-    lines.append(
-        f'  <text x="{pad_x}" y="28" class="mono" font-size="13.5" font-weight="700" fill="{C_FG}">{GITHUB_USER}</text>'
-    )
-    lines.append(
-        f'  <line x1="84" y1="15" x2="84" y2="31" stroke="{C_BORDER}" stroke-width="1"/>'
-    )
-    lines.append(
-        f'  <text x="98" y="28" class="mono" font-size="12" fill="{C_MUTED}">Windows · CUDA · Rust · C++ · TypeScript</text>'
-    )
-    sync_summary = f"{len(repos)} active · {total_dl:,} HF dl"
-    dot_x = width - pad_x - len(sync_summary) * 11.5 * 0.555 - 10
-    lines.append(
-        f'  <circle cx="{dot_x:.1f}" cy="24" r="3.2" fill="{C_BONE}"/>'
-    )
-    lines.append(
-        f'  <text x="{width - pad_x}" y="28" text-anchor="end" class="mono" font-size="11.5" fill="{C_BONE}">{esc(sync_summary)}</text>'
-    )
-
-    # --- Left Panel: SOFTWARE RELEASES ---
-    lx = 0
-    lines.append(
-        f'  <rect x="{lx + 0.5}" y="{panels_y + 0.5}" width="{col_w - 1}" height="{panel_h - 1}" rx="8" '
-        f'fill="{C_CARD_BG}" stroke="{C_BORDER}" stroke-width="1"/>'
-    )
-    lines.append(
-        f'  <text x="{lx + pad_x}" y="{panels_y + 26}" class="mono" font-size="11.5" font-weight="700" '
-        f'letter-spacing="0.4" fill="{C_FG}">SOFTWARE RELEASES</text>'
-    )
-    lines.append(
-        f'  <text x="{lx + col_w - pad_x}" y="{panels_y + 26}" text-anchor="end" class="mono" '
-        f'font-size="10.5" fill="{C_SUBTLE}">TAG / UPDATED</text>'
-    )
-    lines.append(
-        f'  <line x1="{lx + 1}" y1="{panels_y + header_h}" x2="{lx + col_w - 1}" y2="{panels_y + header_h}" '
-        f'stroke="{C_DIVIDER}" stroke-width="1"/>'
-    )
-
-    for idx, r in enumerate(repos):
-        ry = panels_y + header_h + 10 + idx * repo_row_h
-        dot_color = DOT_SHADES[idx % len(DOT_SHADES)]
-
-        lines.append(
-            f'  <circle cx="{lx + pad_x + 4}" cy="{ry + 13}" r="3.5" fill="{dot_color}"/>'
-        )
-        lines.append(
-            f'  <text x="{lx + pad_x + 16}" y="{ry + 17}" class="sans" font-size="13.5" font-weight="600" '
-            f'fill="{C_FG}">{esc(truncate(r["label"], 28))}</text>'
-        )
-
-        # Right-aligned release/status pill
-        badge = r["badge"]
-        pw = max(36, int(est_mono_width(badge, 10.5)) + 16)
-        px = lx + col_w - pad_x - pw
-        stroke = C_BONE if r["badge_emphasis"] else C_BORDER
-        fill_pill = C_BONE_PILL_BG if r["badge_emphasis"] else C_INNER_BG
-        text_color = C_BONE if r["badge_emphasis"] else C_MUTED
-        lines.append(
-            f'  <rect x="{px}" y="{ry + 3}" width="{pw}" height="20" rx="4" '
-            f'fill="{fill_pill}" stroke="{stroke}" stroke-width="1"/>'
-        )
-        lines.append(
-            f'  <text x="{px + pw / 2:.1f}" y="{ry + 16.5}" text-anchor="middle" class="mono" '
-            f'font-size="10.5" fill="{text_color}">{esc(badge)}</text>'
-        )
-
-        # Second row: description + lang/date
-        meta = f'{r["lang"]} · {r["pushed"]}' if r["pushed"] else r["lang"]
-        lines.append(
-            f'  <text x="{lx + pad_x + 16}" y="{ry + 38}" class="sans" font-size="11.5" '
-            f'fill="{C_MUTED}">{esc(truncate(r["desc"], 43))}</text>'
-        )
-        lines.append(
-            f'  <text x="{lx + col_w - pad_x}" y="{ry + 38}" text-anchor="end" class="mono" '
-            f'font-size="10.5" fill="{C_SUBTLE}">{esc(meta)}</text>'
-        )
-
-        if idx < len(repos) - 1:
-            div_y = ry + repo_row_h - 8
-            lines.append(
-                f'  <line x1="{lx + pad_x}" y1="{div_y}" x2="{lx + col_w - pad_x}" y2="{div_y}" '
-                f'stroke="{C_DIVIDER}" stroke-width="1"/>'
-            )
-
-    # --- Right Panel: GGUF WEIGHTS (HF) ---
-    rx = col_w + gap
-    lines.append(
-        f'  <rect x="{rx + 0.5}" y="{panels_y + 0.5}" width="{col_w - 1}" height="{panel_h - 1}" rx="8" '
-        f'fill="{C_CARD_BG}" stroke="{C_BORDER}" stroke-width="1"/>'
-    )
-    lines.append(
-        f'  <text x="{rx + pad_x}" y="{panels_y + 26}" class="mono" font-size="11.5" font-weight="700" '
-        f'letter-spacing="0.4" fill="{C_FG}">GGUF WEIGHTS (HF)</text>'
-    )
-
-    dl_badge = f"{total_dl:,} DL"
-    dl_pw = max(56, int(est_mono_width(dl_badge, 10.5)) + 16)
-    dl_px = rx + col_w - pad_x - dl_pw
-    lines.append(
-        f'  <rect x="{dl_px}" y="{panels_y + 11}" width="{dl_pw}" height="20" rx="4" '
-        f'fill="{C_BONE_PILL_BG}" stroke="{C_BONE}" stroke-width="1"/>'
-    )
-    lines.append(
-        f'  <text x="{dl_px + dl_pw / 2:.1f}" y="{panels_y + 24.5}" text-anchor="middle" class="mono" '
-        f'font-size="10.5" font-weight="600" fill="{C_BONE}">{esc(dl_badge)}</text>'
-    )
-    lines.append(
-        f'  <line x1="{rx + 1}" y1="{panels_y + header_h}" x2="{rx + col_w - 1}" y2="{panels_y + header_h}" '
-        f'stroke="{C_DIVIDER}" stroke-width="1"/>'
-    )
-
-    bar_w = col_w - pad_x * 2
-    if not top_models:
-        lines.append(
-            f'  <text x="{rx + pad_x}" y="{panels_y + header_h + 32}" class="sans" font-size="12" '
-            f'fill="{C_MUTED}">No public Hugging Face models found.</text>'
-        )
-    else:
-        for idx, m in enumerate(top_models):
-            my = panels_y + header_h + 12 + idx * model_row_h
-            shade = BAR_SHADES[idx % len(BAR_SHADES)]
-
-            stats_txt = f'{m["downloads"]:,} dl · ♥ {m["likes"]}'
-            lines.append(
-                f'  <text x="{rx + pad_x}" y="{my + 13}" class="sans" font-size="13" font-weight="600" '
-                f'fill="{C_FG}">{esc(truncate(m["short"], 30))}</text>'
-            )
-            lines.append(
-                f'  <text x="{rx + col_w - pad_x}" y="{my + 13}" text-anchor="end" class="mono" '
-                f'font-size="11" fill="{C_MUTED}">{esc(stats_txt)}</text>'
-            )
-
-            # Bone-white horizontal download-share meter bar
-            bar_y = my + 24
-            lines.append(
-                f'  <rect x="{rx + pad_x}" y="{bar_y}" width="{bar_w}" height="6" rx="3" fill="{C_TRACK}"/>'
-            )
-            if total_dl > 0 and m["downloads"] > 0:
-                ratio = m["downloads"] / total_dl
-                fill_w = max(12, min(bar_w, round(bar_w * ratio)))
-                lines.append(
-                    f'  <rect x="{rx + pad_x}" y="{bar_y}" width="{fill_w}" height="6" rx="3" fill="{shade}"/>'
-                )
-
-            # Tag pills
-            tx = rx + pad_x
-            ty = my + 38
-            max_tx = rx + col_w - pad_x
-            for tag in m["tags"]:
-                tw = int(est_mono_width(tag, 10)) + 14
-                if tx + tw > max_tx:
-                    break
-                lines.append(
-                    f'  <rect x="{tx}" y="{ty}" width="{tw}" height="18" rx="4" '
-                    f'fill="{C_INNER_BG}" stroke="{C_BORDER}" stroke-width="1"/>'
-                )
-                lines.append(
-                    f'  <text x="{tx + tw / 2:.1f}" y="{ty + 12.5}" text-anchor="middle" class="mono" '
-                    f'font-size="10" fill="{C_MUTED}">{esc(tag)}</text>'
-                )
-                tx += tw + 6
-
-            if idx < len(top_models) - 1:
-                div_y = my + model_row_h - 10
-                lines.append(
-                    f'  <line x1="{rx + pad_x}" y1="{div_y}" x2="{rx + col_w - pad_x}" y2="{div_y}" '
-                    f'stroke="{C_DIVIDER}" stroke-width="1"/>'
-                )
-
-    if overflow_count > 0:
-        ov_y = panels_y + header_h + 12 + len(top_models) * model_row_h + 4
-        lines.append(
-            f'  <text x="{rx + pad_x}" y="{ov_y}" class="mono" font-size="10.5" fill="{C_SUBTLE}">'
-            f'+ {overflow_count} more on huggingface.co/{HF_USER} (top {HF_MAX_MODELS} by downloads)</text>'
-        )
-
-    # Bottom pinned runtime footer inside right panel
-    rt_top = panels_y + panel_h - runtime_h
-    lines.append(
-        f'  <line x1="{rx + 1}" y1="{rt_top}" x2="{rx + col_w - 1}" y2="{rt_top}" '
-        f'stroke="{C_DIVIDER}" stroke-width="1"/>'
-    )
-    lines.append(
-        f'  <text x="{rx + pad_x}" y="{rt_top + 27}" class="mono" font-size="10.5" fill="{C_SUBTLE}">TARGET RUNTIME:</text>'
-    )
-    lines.append(
-        f'  <text x="{rx + pad_x + 106}" y="{rt_top + 27}" class="mono" font-size="11" fill="{C_FG}">llama.cpp · CUDA · Windows x64</text>'
-    )
-
-    lines.append("</svg>")
     return "\n".join(lines) + "\n"
+
+
+def render_top_bar(repos: list[dict[str, Any]], hf_data: dict[str, Any]) -> str:
+    width, height, pad_x = 880, 46, 18
+    total_dl: int = hf_data["total_downloads"]
+    summary = f"{len(repos)} active · {total_dl:,} HF dl"
+    dot_x = width - pad_x - len(summary) * 11.5 * 0.555 - 10
+    body = [
+        f'  <rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="8" '
+        f'fill="{C_CARD_BG}" stroke="{C_BORDER}" stroke-width="1"/>',
+        f'  <text x="{pad_x}" y="28" class="mono" font-size="13.5" font-weight="700" fill="{C_FG}">{GITHUB_USER}</text>',
+        f'  <line x1="84" y1="15" x2="84" y2="31" stroke="{C_BORDER}" stroke-width="1"/>',
+        f'  <text x="98" y="28" class="mono" font-size="12" fill="{C_MUTED}">Windows · CUDA · Rust · C++ · TypeScript</text>',
+        f'  <circle cx="{dot_x:.1f}" cy="24" r="3.2" fill="{C_BONE}"/>',
+        f'  <text x="{width - pad_x}" y="28" text-anchor="end" class="mono" font-size="11.5" fill="{C_BONE}">{esc(summary)}</text>',
+    ]
+    return svg_doc(width, height, f"MSA545 stack and stats: {summary}", body)
+
+
+def render_repos_header() -> str:
+    width, height = 412, 24
+    body = [
+        f'  <text x="2" y="16" class="mono" font-size="11.5" font-weight="700" letter-spacing="0.4" fill="{C_FG}">SOFTWARE RELEASES</text>',
+        f'  <text x="{width - 2}" y="16" text-anchor="end" class="mono" font-size="10.5" fill="{C_SUBTLE}">TAG / UPDATED</text>',
+    ]
+    return svg_doc(width, height, "Software releases", body)
+
+
+def render_hf_header(total_dl: int) -> str:
+    width, height = 412, 24
+    dl_badge = f"{total_dl:,} DL"
+    dl_w = max(64, int(est_mono_width(dl_badge, 11) + 18))
+    dl_x = width - dl_w - 1
+    body = [
+        f'  <text x="2" y="16" class="mono" font-size="11.5" font-weight="700" letter-spacing="0.4" fill="{C_FG}">GGUF WEIGHTS (HF)</text>',
+        f'  <rect x="{dl_x}" y="1" width="{dl_w}" height="22" rx="5" fill="{C_BONE_PILL_BG}" stroke="{C_BONE}" stroke-width="1"/>',
+        f'  <text x="{dl_x + dl_w / 2:.1f}" y="15.5" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="{C_BONE}">{esc(dl_badge)}</text>',
+    ]
+    return svg_doc(width, height, f"Hugging Face GGUF weights ({dl_badge})", body)
+
+
+def render_repo_card(repo: dict[str, Any], idx: int) -> str:
+    width, height = 412, 60
+    dot_color = DOT_SHADES[min(idx, len(DOT_SHADES) - 1)]
+    badge_txt = repo["badge"]
+    badge_w = max(36, int(est_mono_width(badge_txt, 10.5) + 16))
+    badge_x = width - 14 - badge_w
+    if repo["badge_emphasis"]:
+        b_fill, b_stroke, b_text = C_BONE_PILL_BG, C_BONE, C_BONE
+    else:
+        b_fill, b_stroke, b_text = C_INNER_BG, C_BORDER, C_MUTED
+
+    meta_parts = [p for p in (repo["lang"], repo["pushed"]) if p]
+    meta_str = " · ".join(meta_parts)
+    desc_max = 42 if len(meta_str) <= 14 else 38
+    desc_txt = truncate(repo["desc"], desc_max)
+
+    body = [
+        f'  <rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="6" '
+        f'fill="{C_CARD_BG}" stroke="{C_BORDER}" stroke-width="1"/>',
+        f'  <circle cx="16" cy="21" r="3.5" fill="{dot_color}"/>',
+        f'  <text x="28" y="25" class="sans" font-size="13.5" font-weight="600" fill="{C_FG}">{esc(truncate(repo["label"], 30))}</text>',
+        f'  <rect x="{badge_x}" y="11" width="{badge_w}" height="20" rx="4" fill="{b_fill}" stroke="{b_stroke}" stroke-width="1"/>',
+        f'  <text x="{badge_x + badge_w / 2:.1f}" y="24.5" text-anchor="middle" class="mono" font-size="10.5" fill="{b_text}">{esc(badge_txt)}</text>',
+        f'  <text x="28" y="46" class="sans" font-size="11.5" fill="{C_MUTED}">{esc(desc_txt)}</text>',
+    ]
+    if meta_str:
+        body.append(
+            f'  <text x="{width - 14}" y="46" text-anchor="end" class="mono" font-size="10.5" fill="{C_SUBTLE}">{esc(meta_str)}</text>'
+        )
+    return svg_doc(width, height, f'{repo["label"]} ({badge_txt})', body)
+
+
+def render_hf_card(model: dict[str, Any], idx: int, total_dl: int) -> str:
+    width, height = 412, 84
+    pad_x = 14
+    bar_w = width - pad_x * 2
+    dl = int(model["downloads"])
+    likes = int(model["likes"])
+    bar_color = BAR_SHADES[min(idx, len(BAR_SHADES) - 1)]
+    meta_str = f"{dl:,} dl · ♥ {likes}"
+
+    body = [
+        f'  <rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="6" '
+        f'fill="{C_CARD_BG}" stroke="{C_BORDER}" stroke-width="1"/>',
+        f'  <text x="{pad_x}" y="24" class="sans" font-size="13.5" font-weight="600" fill="{C_FG}">{esc(truncate(model["short"], 34))}</text>',
+        f'  <text x="{width - pad_x}" y="24" text-anchor="end" class="mono" font-size="10.5" fill="{C_MUTED}">{esc(meta_str)}</text>',
+        f'  <rect x="{pad_x}" y="36" width="{bar_w}" height="6" rx="3" fill="{C_TRACK}"/>',
+    ]
+    if total_dl > 0 and dl > 0:
+        fill_w = max(10, int(round(bar_w * (dl / total_dl))))
+        body.append(
+            f'  <rect x="{pad_x}" y="36" width="{fill_w}" height="6" rx="3" fill="{bar_color}"/>'
+        )
+
+    tx = pad_x
+    for tag in model.get("tags") or []:
+        tw = max(34, int(est_mono_width(tag, 10) + 14))
+        if tx + tw > width - pad_x:
+            break
+        body.append(
+            f'  <rect x="{tx}" y="52" width="{tw}" height="18" rx="4" fill="{C_INNER_BG}" stroke="{C_BORDER}" stroke-width="1"/>'
+        )
+        body.append(
+            f'  <text x="{tx + tw / 2:.1f}" y="64.5" text-anchor="middle" class="mono" font-size="10" fill="{C_MUTED}">{esc(tag)}</text>'
+        )
+        tx += tw + 6
+
+    return svg_doc(width, height, f'{model["short"]} ({meta_str})', body)
+
+
+def render_hf_empty() -> str:
+    width, height = 412, 60
+    body = [
+        f'  <rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="6" '
+        f'fill="{C_CARD_BG}" stroke="{C_BORDER}" stroke-width="1"/>',
+        f'  <text x="14" y="34" class="mono" font-size="11.5" fill="{C_MUTED}">No public models found on huggingface.co/{HF_USER}</text>',
+    ]
+    return svg_doc(width, height, "No public Hugging Face models", body)
+
+
+def render_hf_more(overflow_count: int) -> str:
+    width, height = 412, 28
+    text = f"+ {overflow_count} more on huggingface.co/{HF_USER} →"
+    body = [
+        f'  <rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="6" '
+        f'fill="{C_CARD_BG}" stroke="{C_BORDER}" stroke-width="1"/>',
+        f'  <text x="14" y="18" class="mono" font-size="10.5" fill="{C_BONE}">{esc(text)}</text>',
+    ]
+    return svg_doc(width, height, text, body)
+
+
+def render_hf_footer() -> str:
+    width, height = 412, 26
+    body = [
+        f'  <line x1="0" y1="2" x2="{width}" y2="2" stroke="{C_DIVIDER}" stroke-width="1"/>',
+        f'  <text x="2" y="20" class="mono" font-size="10.5" fill="{C_SUBTLE}">TARGET RUNTIME:</text>',
+        f'  <text x="108" y="20" class="mono" font-size="11" fill="{C_FG}">llama.cpp · CUDA · Windows x64</text>',
+    ]
+    return svg_doc(width, height, "Target runtime: llama.cpp, CUDA, Windows x64", body)
+
+
+def build_svg_files(
+    repos: list[dict[str, Any]],
+    hf_data: dict[str, Any],
+) -> dict[str, str]:
+    total_dl = int(hf_data["total_downloads"])
+    files: dict[str, str] = {
+        "top-bar.svg": render_top_bar(repos, hf_data),
+        "hdr-repos.svg": render_repos_header(),
+        "hdr-hf.svg": render_hf_header(total_dl),
+        "hf-footer.svg": render_hf_footer(),
+    }
+    for i, repo in enumerate(repos):
+        files[f"repo-{i}.svg"] = render_repo_card(repo, i)
+
+    top_models: list[dict[str, Any]] = hf_data["top_models"]
+    if top_models:
+        for i, model in enumerate(top_models):
+            files[f"hf-{i}.svg"] = render_hf_card(model, i, total_dl)
+    else:
+        files["hf-empty.svg"] = render_hf_empty()
+
+    overflow = max(0, int(hf_data["total_models"]) - len(top_models))
+    if overflow > 0:
+        files["hf-more.svg"] = render_hf_more(overflow)
+    return files
+
+
+def compute_cache_version(svg_files: dict[str, str]) -> str:
+    h = hashlib.sha256()
+    for name in sorted(svg_files):
+        h.update(name.encode("utf-8"))
+        h.update(b"\0")
+        h.update(svg_files[name].encode("utf-8"))
+        h.update(b"\0")
+    return h.hexdigest()[:8]
+
+
+def build_readme_dashboard(
+    repos: list[dict[str, Any]],
+    hf_data: dict[str, Any],
+    cache_v: str,
+) -> str:
+    total_dl = int(hf_data["total_downloads"])
+    top_models: list[dict[str, Any]] = hf_data["top_models"]
+    overflow = max(0, int(hf_data["total_models"]) - len(top_models))
+
+    repo_rows = "<br>\n".join(
+        f'        <a href="{esc(r["url"])}"><img src="assets/repo-{i}.svg?v={cache_v}" alt="{esc(r["label"])}" width="412"></a>'
+        for i, r in enumerate(repos)
+    )
+
+    hf_row_items: list[str] = []
+    if top_models:
+        for i, m in enumerate(top_models):
+            hf_row_items.append(
+                f'        <a href="{esc(m["url"])}"><img src="assets/hf-{i}.svg?v={cache_v}" alt="{esc(m["short"])}" width="412"></a>'
+            )
+    else:
+        hf_row_items.append(
+            f'        <a href="https://huggingface.co/{HF_USER}"><img src="assets/hf-empty.svg?v={cache_v}" alt="Hugging Face models" width="412"></a>'
+        )
+    if overflow > 0:
+        hf_row_items.append(
+            f'        <a href="https://huggingface.co/{HF_USER}"><img src="assets/hf-more.svg?v={cache_v}" alt="+ {overflow} more on Hugging Face" width="412"></a>'
+        )
+    hf_row_items.append(
+        f'        <img src="assets/hf-footer.svg?v={cache_v}" alt="Target runtime: llama.cpp · CUDA · Windows x64" width="412">'
+    )
+    hf_rows = "<br>\n".join(hf_row_items)
+
+    return (
+        "<!-- AUTO-DASHBOARD:START -->\n"
+        '<p align="center">\n'
+        f'  <img src="assets/top-bar.svg?v={cache_v}" alt="MSA545 — {len(repos)} active · {total_dl:,} HF dl" width="100%">\n'
+        "</p>\n\n"
+        "<table>\n"
+        "  <thead>\n"
+        "    <tr>\n"
+        f'      <th align="left" width="50%"><a href="https://github.com/{GITHUB_USER}?tab=repositories"><img src="assets/hdr-repos.svg?v={cache_v}" alt="SOFTWARE RELEASES" width="412"></a></th>\n'
+        f'      <th align="left" width="50%"><a href="https://huggingface.co/{HF_USER}"><img src="assets/hdr-hf.svg?v={cache_v}" alt="GGUF WEIGHTS (HF) — {total_dl:,} DL" width="412"></a></th>\n'
+        "    </tr>\n"
+        "  </thead>\n"
+        "  <tbody>\n"
+        "    <tr>\n"
+        '      <td valign="top" width="50%">\n'
+        f"{repo_rows}\n"
+        "      </td>\n"
+        '      <td valign="top" width="50%">\n'
+        f"{hf_rows}\n"
+        "      </td>\n"
+        "    </tr>\n"
+        "  </tbody>\n"
+        "</table>\n"
+        "<!-- AUTO-DASHBOARD:END -->"
+    )
+
+
+def sync_readme(block: str) -> None:
+    if not README_PATH.exists():
+        return
+    content = README_PATH.read_text(encoding="utf-8")
+    updated = re.sub(
+        r"<!-- AUTO-DASHBOARD:START -->.*?<!-- AUTO-DASHBOARD:END -->",
+        block,
+        content,
+        flags=re.DOTALL,
+    )
+    if updated != content:
+        README_PATH.write_text(updated, encoding="utf-8")
+
+
+def write_svg_files(svg_files: dict[str, str]) -> None:
+    for old in ASSETS_DIR.glob("*.svg"):
+        if old.name not in svg_files:
+            old.unlink()
+    for name, content in svg_files.items():
+        target = ASSETS_DIR / name
+        if not target.exists() or target.read_text(encoding="utf-8") != content:
+            target.write_text(content, encoding="utf-8")
 
 
 def main() -> int:
@@ -545,7 +584,7 @@ def main() -> int:
     parser.add_argument(
         "--force",
         action="store_true",
-        help="Regenerate SVG even if upstream data has not changed.",
+        help="Regenerate SVGs and README even if upstream data has not changed.",
     )
     args = parser.parse_args()
 
@@ -558,17 +597,24 @@ def main() -> int:
     payload = {"repos": repos, "hf": hf_data}
     serialized = json.dumps(payload, sort_keys=True, ensure_ascii=False, indent=2)
 
+    svg_files = build_svg_files(repos, hf_data)
+    cache_v = compute_cache_version(svg_files)
+    dashboard_block = build_readme_dashboard(repos, hf_data, cache_v)
+
     prev_serialized = STATE_PATH.read_text(encoding="utf-8") if STATE_PATH.exists() else None
-    if not args.force and prev_serialized == serialized and SVG_PATH.exists():
-        print("No data changes detected; skipping SVG regeneration.")
+    all_present = all((ASSETS_DIR / name).exists() for name in svg_files)
+    readme_in_sync = README_PATH.exists() and dashboard_block in README_PATH.read_text(encoding="utf-8")
+
+    if not args.force and prev_serialized == serialized and all_present and readme_in_sync:
+        print("No data changes detected; skipping regeneration.")
         return 0
 
-    svg = render_svg(repos, hf_data)
-    SVG_PATH.write_text(svg, encoding="utf-8")
+    write_svg_files(svg_files)
     STATE_PATH.write_text(serialized, encoding="utf-8")
+    sync_readme(dashboard_block)
 
     print(
-        f"Generated {SVG_PATH.relative_to(ROOT)}: "
+        f"Generated {len(svg_files)} SVG slices (v={cache_v}): "
         f"{len(repos)} repos, {len(hf_data['top_models'])}/{hf_data['total_models']} HF models "
         f"({hf_data['total_downloads']:,} dl)."
     )

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="412" height="24" viewBox="0 0 412 24" role="img" aria-label="Hugging Face GGUF weights (1,155 DL)">
+  <style>
+    .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; }
+  </style>
+  <text x="2" y="16" class="mono" font-size="11.5" font-weight="700" letter-spacing="0.4" fill="#e6edf3">GGUF WEIGHTS (HF)</text>
+  <rect x="340" y="1" width="71" height="22" rx="5" fill="#232528" stroke="#e8e3d5" stroke-width="1"/>
+  <text x="375.5" y="15.5" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#e8e3d5">1,155 DL</text>
+</svg>
