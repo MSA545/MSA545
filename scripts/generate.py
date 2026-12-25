@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate MSA545 GitHub profile SVG dashboard and sync README direct links.
+"""Generate MSA545 GitHub profile SVG dashboard.
 
 Zero third-party dependencies (Python 3 stdlib only).
 """
@@ -11,9 +11,7 @@ import datetime as dt
 import html
 import json
 import os
-import re
 import subprocess
-import sys
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -24,7 +22,6 @@ ROOT = Path(__file__).resolve().parent.parent
 ASSETS_DIR = ROOT / "assets"
 SVG_PATH = ASSETS_DIR / "profile-dashboard.svg"
 STATE_PATH = ASSETS_DIR / "state.json"
-README_PATH = ROOT / "README.md"
 
 GITHUB_USER = "MSA545"
 HF_USER = "MSA545"
@@ -164,13 +161,9 @@ def fetch_repos(gh_token: str | None) -> list[dict[str, Any]]:
     results: list[dict[str, Any]] = []
     for item in REPOS:
         full_name = item["repo"]
-        repo_data: dict[str, Any] = {}
-        try:
-            repo_data = fetch_json(
-                f"https://api.github.com/repos/{full_name}", headers=headers
-            )
-        except urllib.error.URLError as exc:
-            print(f"[warn] failed to fetch repo {full_name}: {exc}", file=sys.stderr)
+        repo_data: dict[str, Any] = fetch_json(
+            f"https://api.github.com/repos/{full_name}", headers=headers
+        )
 
         latest_tag: str | None = None
         try:
@@ -183,15 +176,7 @@ def fetch_repos(gh_token: str | None) -> list[dict[str, Any]]:
                 latest_tag = tag.strip()
         except urllib.error.HTTPError as exc:
             if exc.code != 404:
-                print(
-                    f"[warn] failed to fetch release for {full_name}: {exc}",
-                    file=sys.stderr,
-                )
-        except urllib.error.URLError as exc:
-            print(
-                f"[warn] failed to fetch release for {full_name}: {exc}",
-                file=sys.stderr,
-            )
+                raise
 
         stars = int(repo_data.get("stargazers_count") or 0)
         pushed = fmt_short_date(repo_data.get("pushed_at"))
@@ -556,45 +541,6 @@ def render_svg(
     return "\n".join(lines) + "\n"
 
 
-def update_readme_links(repos: list[dict[str, Any]], hf_data: dict[str, Any]) -> None:
-    if not README_PATH.exists():
-        return
-    content = README_PATH.read_text(encoding="utf-8")
-
-    repo_links = " · ".join(
-        f'<a href="{esc(r["url"])}">{esc(r["label"])}</a>' for r in repos
-    )
-    model_links_list = [
-        f'<a href="{esc(m["url"])}">{esc(m["short"])}</a>' for m in hf_data["top_models"]
-    ]
-    model_links_list.append(
-        f'<a href="https://huggingface.co/{HF_USER}">All on HF ({hf_data["total_models"]})</a>'
-    )
-    model_links = " · ".join(model_links_list)
-
-    block = (
-        "<!-- AUTO-LINKS:START -->\n"
-        '<p align="center">\n'
-        f"  <sub><b>Repos:</b> {repo_links}</sub><br>\n"
-        f"  <sub><b>Weights:</b> {model_links}</sub><br>\n"
-        f"  <sub><a href=\"https://github.com/{GITHUB_USER}\">github.com/{GITHUB_USER}</a> · "
-        f"<a href=\"https://huggingface.co/{HF_USER}\">huggingface.co/{HF_USER}</a> · "
-        f"<a href=\"https://ewing.loc.cc\">ewing.loc.cc</a> · "
-        f"<a href=\"https://instagram.com/syart.sixty\">@syart.sixty</a></sub>\n"
-        "</p>\n"
-        "<!-- AUTO-LINKS:END -->"
-    )
-
-    new_content = re.sub(
-        r"<!-- AUTO-LINKS:START -->.*?<!-- AUTO-LINKS:END -->",
-        block,
-        content,
-        flags=re.DOTALL,
-    )
-    if new_content != content:
-        README_PATH.write_text(new_content, encoding="utf-8")
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sync MSA545 GitHub profile assets.")
     parser.add_argument(
@@ -624,7 +570,6 @@ def main() -> int:
     svg = render_svg(repos, hf_data, synced_label)
     SVG_PATH.write_text(svg, encoding="utf-8")
     STATE_PATH.write_text(serialized, encoding="utf-8")
-    update_readme_links(repos, hf_data)
 
     print(
         f"Generated {SVG_PATH.relative_to(ROOT)}: "
