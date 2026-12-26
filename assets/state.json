@@ -2,7 +2,7 @@
   "hf": {
     "top_models": [
       {
-        "downloads": 603,
+        "downloads": 490,
         "id": "MSA545/inkling-2-mini-uncen-fast-gguf",
         "likes": 3,
         "short": "inkling-2-mini-uncen-fast-gguf",
@@ -14,7 +14,7 @@
         "url": "https://huggingface.co/MSA545/inkling-2-mini-uncen-fast-gguf"
       },
       {
-        "downloads": 476,
+        "downloads": 478,
         "id": "MSA545/Reinav5-bonsai2-27b",
         "likes": 0,
         "short": "Reinav5-bonsai2-27b",
@@ -26,7 +26,7 @@
         "url": "https://huggingface.co/MSA545/Reinav5-bonsai2-27b"
       }
     ],
-    "total_downloads": 1079,
+    "total_downloads": 968,
     "total_models": 2
   },
   "repos": [
