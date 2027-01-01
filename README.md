@@ -4,28 +4,28 @@
 
 <!-- AUTO-DASHBOARD:START -->
 <p align="center">
-  <img src="assets/top-bar.svg?v=8f33215c" alt="MSA545 — 4 active · 629 HF dl" width="100%">
+  <img src="assets/top-bar.svg?v=46272260" alt="MSA545 — 4 active · 188 HF dl" width="100%">
 </p>
 
 <table>
   <thead>
     <tr>
-      <th align="left" width="50%"><a href="https://github.com/MSA545?tab=repositories"><img src="assets/hdr-repos.svg?v=8f33215c" alt="SOFTWARE RELEASES" width="412"></a></th>
-      <th align="left" width="50%"><a href="https://huggingface.co/MSA545"><img src="assets/hdr-hf.svg?v=8f33215c" alt="GGUF WEIGHTS (HF) — 629 DL" width="412"></a></th>
+      <th align="left" width="50%"><a href="https://github.com/MSA545?tab=repositories"><img src="assets/hdr-repos.svg?v=46272260" alt="SOFTWARE RELEASES" width="412"></a></th>
+      <th align="left" width="50%"><a href="https://huggingface.co/MSA545"><img src="assets/hdr-hf.svg?v=46272260" alt="GGUF WEIGHTS (HF) — 188 DL" width="412"></a></th>
     </tr>
   </thead>
   <tbody>
     <tr>
       <td valign="top" width="50%">
-        <a href="https://github.com/MSA545/RUST-serve"><img src="assets/repo-0.svg?v=8f33215c" alt="RUST-serve" width="412"></a><br>
-        <a href="https://github.com/MSA545/omp-temporal-awareness-extension"><img src="assets/repo-1.svg?v=8f33215c" alt="omp-temporal-awareness" width="412"></a><br>
-        <a href="https://github.com/MSA545/kadalplayer-enhanced"><img src="assets/repo-2.svg?v=8f33215c" alt="kadalplayer-enhanced" width="412"></a><br>
-        <a href="https://github.com/ChanCmp/EmbeVasive"><img src="assets/repo-3.svg?v=8f33215c" alt="ChanCmp/EmbeVasive" width="412"></a>
+        <a href="https://github.com/MSA545/RUST-serve"><img src="assets/repo-0.svg?v=46272260" alt="RUST-serve" width="412"></a><br>
+        <a href="https://github.com/MSA545/omp-temporal-awareness-extension"><img src="assets/repo-1.svg?v=46272260" alt="omp-temporal-awareness" width="412"></a><br>
+        <a href="https://github.com/MSA545/kadalplayer-enhanced"><img src="assets/repo-2.svg?v=46272260" alt="kadalplayer-enhanced" width="412"></a><br>
+        <a href="https://github.com/ChanCmp/EmbeVasive"><img src="assets/repo-3.svg?v=46272260" alt="ChanCmp/EmbeVasive" width="412"></a>
       </td>
       <td valign="top" width="50%">
-        <a href="https://huggingface.co/MSA545/Reinav5-bonsai2-27b"><img src="assets/hf-0.svg?v=8f33215c" alt="Reinav5-bonsai2-27b" width="412"></a><br>
-        <a href="https://huggingface.co/MSA545/inkling-2-mini-uncen-fast-gguf"><img src="assets/hf-1.svg?v=8f33215c" alt="inkling-2-mini-uncen-fast-gguf" width="412"></a><br>
-        <img src="assets/hf-footer.svg?v=8f33215c" alt="Target runtime: llama.cpp · CUDA · Windows x64" width="412">
+        <a href="https://huggingface.co/MSA545/inkling-2-mini-uncen-fast-gguf"><img src="assets/hf-0.svg?v=46272260" alt="inkling-2-mini-uncen-fast-gguf" width="412"></a><br>
+        <a href="https://huggingface.co/MSA545/Reinav5-bonsai2-27b"><img src="assets/hf-1.svg?v=46272260" alt="Reinav5-bonsai2-27b" width="412"></a><br>
+        <img src="assets/hf-footer.svg?v=46272260" alt="Target runtime: llama.cpp · CUDA · Windows x64" width="412">
       </td>
     </tr>
   </tbody>

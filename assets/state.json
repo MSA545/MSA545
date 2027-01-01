@@ -2,19 +2,7 @@
   "hf": {
     "top_models": [
       {
-        "downloads": 410,
-        "id": "MSA545/Reinav5-bonsai2-27b",
-        "likes": 0,
-        "short": "Reinav5-bonsai2-27b",
-        "tags": [
-          "GGUF",
-          "llama.cpp",
-          "image-text-to-text"
-        ],
-        "url": "https://huggingface.co/MSA545/Reinav5-bonsai2-27b"
-      },
-      {
-        "downloads": 219,
+        "downloads": 97,
         "id": "MSA545/inkling-2-mini-uncen-fast-gguf",
         "likes": 3,
         "short": "inkling-2-mini-uncen-fast-gguf",
@@ -24,9 +12,21 @@
           "24GB VRAM"
         ],
         "url": "https://huggingface.co/MSA545/inkling-2-mini-uncen-fast-gguf"
+      },
+      {
+        "downloads": 91,
+        "id": "MSA545/Reinav5-bonsai2-27b",
+        "likes": 0,
+        "short": "Reinav5-bonsai2-27b",
+        "tags": [
+          "GGUF",
+          "llama.cpp",
+          "image-text-to-text"
+        ],
+        "url": "https://huggingface.co/MSA545/Reinav5-bonsai2-27b"
       }
     ],
-    "total_downloads": 629,
+    "total_downloads": 188,
     "total_models": 2
   },
   "repos": [
