@@ -53,12 +53,12 @@
       "url": "https://github.com/MSA545/omp-temporal-awareness-extension"
     },
     {
-      "badge": "RTX",
-      "badge_emphasis": false,
+      "badge": "v0.8.0",
+      "badge_emphasis": true,
       "desc": "DLSS upscale & frame-gen video player",
       "label": "kadalplayer-enhanced",
       "lang": "C++",
-      "pushed": "Dec 10",
+      "pushed": "Jan 2",
       "repo": "MSA545/kadalplayer-enhanced",
       "stars": 0,
       "url": "https://github.com/MSA545/kadalplayer-enhanced"
